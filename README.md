@@ -6,7 +6,7 @@ and builds a 3D model you can rotate in the browser and download as `.glb` or `.
 
 **Test results (CubiCasa5K, 400 unseen plans):** mIoU **0.865**, pixel accuracy **97.1 %**
 
-**Live demo:** [YOUR RAILWAY LINK]
+**Live demo:** https://2dto3d-production.up.railway.app
 
 ---
 
@@ -326,7 +326,7 @@ CPU-only PyTorch, the app code, and the model downloaded from the GitHub Release
 2. **Railway:** **New Project → Deploy from GitHub repo →** this repository. Railway builds the `Dockerfile`.
 3. **Variables:** add `MODEL_URL` = the link from step 1.
 4. **Settings → Public Networking → Generate Domain** (port `8000`).
-5. Open `https://<your-domain>/api/status`. It should show `"ready": true`.
+5. Open `(https://2dto3d-production.up.railway.app)`. It should show `"ready": true`.
 
 Notes:
 - Runs on CPU: each plan takes a few seconds. The first request after a restart is slower

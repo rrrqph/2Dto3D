@@ -1,0 +1,8 @@
+class,iou,f1_dice
+Background,0.9715,0.9855
+Floor,0.9235,0.9602
+Wall,0.8056,0.8923
+Door,0.8352,0.9102
+Window,0.7887,0.8819
+macro avg,0.8649,0.9260
+pixel accuracy,0.9709,

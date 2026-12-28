@@ -1,0 +1,13 @@
+# Minimal untuk menjalankan aplikasi
+torch>=2.2
+torchvision>=0.17
+segmentation-models-pytorch>=0.3
+numpy
+pillow
+opencv-python-headless
+fastapi
+uvicorn
+python-multipart
+trimesh
+shapely
+mapbox-earcut

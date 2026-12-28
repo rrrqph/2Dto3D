@@ -1,0 +1,2 @@
+experiment,learning_rate,batch_size,weight_decay,scheduler,scheduler_factor,scheduler_patience,best_epoch,best_val_miou,best_val_loss,final_train_loss,final_val_loss,epochs_trained,training_time_minutes
+EXP_001,0.0005,8,0.0001,ReduceLROnPlateau,0.5,3,30,0.16406591024206546,1.1796792316622784,1.0991241649313923,1.317503668590373,40,248.64024050235747

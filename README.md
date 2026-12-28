@@ -10,7 +10,6 @@ segments the plan into **background, floor, wall, door and window**, and the app
 | **F1 / Dice (macro)** | **0.926** |
 | **Pixel accuracy** | **97.1%** |
 
-🌐 Live demo: [2dto3d-production.up.railway.app]
 
 
 ## 1. Repository structure

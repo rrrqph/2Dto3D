@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floorplan to Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4EEE4; --panel:#FAF6EF; --paper:#FFFDF9; --ink:#2B2620; --muted:#6F6558;
+    --line:#E2D8C8; --chip:#ECE4D7; --accent:#2B2620;
+    --floor:#E6D9C3; --wall:#3A322A; --door:#B4774F; --window:#8FA3A6;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--ink)} a:hover{color:#6B5E4F}
+  .serif{font-family:'Cormorant Garamond',Georgia,serif}
+  header{max-width:1280px;margin:0 auto;padding:28px 40px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .brand{font-size:24px;font-weight:600}
+  .status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .dot{width:6px;height:6px;border-radius:3px;background:#B9AE9F}
+  .dot.ok{background:var(--accent)} .dot.err{background:#A0522D}
+  main{max-width:1280px;margin:0 auto;padding:24px 40px 72px;display:flex;flex-wrap:wrap;gap:56px;align-items:flex-start}
+  aside{flex:1 1 260px;max-width:300px;display:flex;flex-direction:column;gap:32px}
+  h1{margin:0;font-size:40px;font-weight:500;line-height:1.05;letter-spacing:-.01em}
+  .lead{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:var(--muted)}
+  .drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;border:1px dashed #C9BBA6;border-radius:14px;background:var(--panel);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+  .drop:hover,.drop.over{border-color:var(--ink);background:var(--paper)}
+  .drop input{position:absolute;width:1px;height:1px;opacity:0}
+  .drop .hint{font-size:12.5px;color:var(--muted)}
+  .file{font-size:13px;color:var(--muted);margin-top:-20px;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rows{display:flex;flex-direction:column}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid var(--line);font-size:14px}
+  .row:last-child{border-bottom:1px solid var(--line)}
+  .seg{display:flex;gap:2px;background:var(--chip);border-radius:10px;padding:3px}
+  .seg button{border:0;border-radius:8px;min-height:34px;padding:0 12px;font:400 13px Manrope,sans-serif;background:transparent;color:var(--muted);cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+  .switch{appearance:none;margin:0;width:36px;height:20px;border-radius:10px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:7px;background:var(--paper);transition:left .15s}
+  .switch:checked{background:var(--accent)} .switch:checked::after{left:19px}
+  .num{display:inline-flex;align-items:baseline;gap:4px}
+  .num input{width:52px;border:0;border-bottom:1px solid transparent;background:transparent;font:400 14px Manrope,sans-serif;text-align:right;color:var(--ink);outline:0;padding:2px 0}
+  .num input:focus{border-bottom-color:var(--ink)}
+  .num span{font-size:13px;color:var(--muted)}
+  .sub{display:block;font-size:12px;color:var(--muted)}
+  .go{min-height:50px;border:0;border-radius:12px;background:var(--accent);color:var(--paper);font:500 15px Manrope,sans-serif;cursor:pointer}
+  .go:disabled{opacity:.4;cursor:not-allowed}
+  .msg{font-size:13.5px;line-height:1.5;color:#8A3B1E;margin-top:-16px}
+  .content{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:36px}
+  figure{margin:0}
+  .viewer{position:relative;background:var(--panel);border-radius:18px;aspect-ratio:16/11;overflow:hidden}
+  .viewer canvas{display:block;width:100%;height:100%}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--muted);font-size:14.5px;padding:24px}
+  .overlay .serif{font-size:28px;color:var(--ink)}
+  .spinner{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+  .views{position:absolute;top:14px;right:14px;display:none}
+  .cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 18px;margin-top:14px;font-size:13.5px;color:var(--muted)}
+  .links{display:flex;gap:18px}
+  .links a[aria-disabled="true"]{pointer-events:none;color:#B9AE9F;text-decoration:none}
+  .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+  .frame{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--paper);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
+  .frame img{width:100%;height:100%;object-fit:contain;display:block}
+  .frame .empty{font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}
+  .legend b{font-weight:500;color:var(--ink)}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  @media (max-width:640px){header,main{padding-left:20px;padding-right:20px} main{gap:36px} aside{max-width:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand serif">Floorplan to 3D Room</div>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Checking model…</span></div>
+</header>
+
+<main>
+  <aside>
+    <div>
+      <h1 class="serif">Turn a floor plan into a room.</h1>
+      <p class="lead">Upload a plan. We find the walls, doors and windows, then build it in 3D.</p>
+    </div>
+
+    <label class="drop" id="drop">
+      <span>Drop a plan or <u>browse</u></span>
+      <span class="hint">PNG, JPG or JPEG</span>
+      <input type="file" id="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+    </label>
+    <div class="file" id="fileName"></div>
+
+    <div class="rows">
+      <div class="row"><span>Resolution</span>
+        <div class="seg" role="group" aria-label="Resolution" id="res">
+          <button type="button" data-v="fast" aria-pressed="false">Fast</button>
+          <button type="button" data-v="standard" aria-pressed="true">Standard</button>
+          <button type="button" data-v="fine" aria-pressed="false">Fine</button>
+        </div>
+      </div>
+      <label class="row" style="cursor:pointer"><span>Clean mask<span class="sub">Remove text and small noise</span></span>
+        <input type="checkbox" class="switch" id="clean" role="switch" checked></label>
+      <label class="row"><span>Wall height</span>
+        <span class="num"><input id="wallHeight" type="number" step="0.1" min="1.5" max="6" value="2.8" aria-label="Wall height in metres"><span>m</span></span></label>
+      <label class="row"><span>Plan width<span class="sub">Real width of the building</span></span>
+        <span class="num"><input id="planWidth" type="number" step="0.5" min="2" max="200" value="12" aria-label="Real building width in metres"><span>m</span></span></label>
+    </div>
+
+    <button type="button" class="go" id="go" disabled>Reconstruct</button>
+    <div class="msg" id="msg" role="alert"></div>
+  </aside>
+
+  <div class="content">
+    <figure>
+      <div class="viewer" id="viewer">
+        <div class="overlay" id="placeholder"><span class="serif">Your room appears here</span><span>Upload a plan and press Reconstruct.</span></div>
+        <div class="overlay" id="loading" hidden><div class="spinner"></div><span>Reconstructing…</span></div>
+        <div class="seg views" id="views" role="group" aria-label="Camera view">
+          <button type="button" data-view="iso" aria-pressed="true">3D</button>
+          <button type="button" data-view="top" aria-pressed="false">Top</button>
+        </div>
+      </div>
+      <figcaption class="cap">
+        <span id="summary">Drag to orbit · scroll to zoom</span>
+        <span class="links">
+          <a id="dlGlb" href="#" aria-disabled="true" download>Download .glb</a>
+          <a id="dlObj" href="#" aria-disabled="true" download>Download .obj</a>
+        </span>
+      </figcaption>
+    </figure>
+
+    <div class="figs">
+      <figure>
+        <div class="frame"><img id="origImg" alt="Uploaded floor plan" hidden><span class="empty" id="origEmpty">No plan yet</span></div>
+        <figcaption class="legend">Original plan</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img id="maskImg" alt="Detected walls, doors and windows" hidden><span class="empty" id="maskEmpty">Detection appears here</span></div>
+        <figcaption class="legend"><b>Detected</b>
+          <span><i class="sw" style="background:var(--floor);box-shadow:inset 0 0 0 1px rgba(43,38,32,.2)"></i>Floor</span>
+          <span><i class="sw" style="background:var(--wall)"></i>Wall</span>
+          <span><i class="sw" style="background:var(--door)"></i>Door</span>
+          <span><i class="sw" style="background:var(--window)"></i>Window</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "/vendor/three/build/three.module.min.js",
+  "three/addons/": "/vendor/three/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const $ = (id) => document.getElementById(id);
+let file = null, resolution = "standard";
+
+// ---------- status ----------
+fetch("/api/status").then(r => r.json()).then(s => {
+  $("dot").className = "dot " + (s.ready ? "ok" : "err");
+  $("statusText").textContent = s.ready
+    ? `Model ready${s.val_miou ? " · mIoU " + s.val_miou.toFixed(2) : ""}`
+    : "Model not found";
+  if (!s.ready) showMsg(s.error);
+}).catch(() => { $("dot").className = "dot err"; $("statusText").textContent = "Server offline"; });
+
+function showMsg(t){ $("msg").textContent = t || ""; }
+
+// ---------- upload ----------
+const drop = $("drop");
+function setFile(f){
+  if (!f) return;
+  if (!/\.(png|jpe?g)$/i.test(f.name)) { showMsg("Please choose a PNG, JPG or JPEG file."); return; }
+  file = f; showMsg("");
+  $("fileName").textContent = f.name;
+  $("go").disabled = false;
+  const url = URL.createObjectURL(f);
+  $("origImg").src = url; $("origImg").hidden = false; $("origEmpty").hidden = true;
+}
+$("file").addEventListener("change", e => setFile(e.target.files[0]));
+["dragenter","dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
+
+$("res").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  resolution = b.dataset.v;
+  $("res").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+
+// ---------- 3D viewer ----------
+const viewer = $("viewer");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0xFAF6EF);
+renderer.shadowMap.enabled = true;
+viewer.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2.05;
+
+scene.add(new THREE.HemisphereLight(0xFFFDF9, 0xD8CBB5, 1.6));
+const sun = new THREE.DirectionalLight(0xFFFFFF, 1.6);
+sun.position.set(8, 14, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.08 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.051; ground.receiveShadow = true;
+scene.add(ground);
+
+const MAT = {
+  walls: new THREE.MeshStandardMaterial({ color: 0xF3EBDF, roughness: 0.95 }),
+  window_frame: new THREE.MeshStandardMaterial({ color: 0xF3EBDF, roughness: 0.95 }),
+  door_lintel: new THREE.MeshStandardMaterial({ color: 0xEADFCF, roughness: 0.95 }),
+  floor: new THREE.MeshStandardMaterial({ color: 0xE6D9C3, roughness: 1 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x8FA3A6, transparent: true, opacity: 0.45, roughness: 0.2 }),
+};
+const EDGE = new THREE.LineBasicMaterial({ color: 0x2B2620, transparent: true, opacity: 0.55 });
+
+let model = null, fitRadius = 10, view = "iso";
+function resize(){
+  const w = viewer.clientWidth, h = viewer.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(viewer); resize();
+
+function setView(v){
+  view = v;
+  const d = fitRadius * 2.4;
+  if (v === "top") camera.position.set(0, d * 1.3, 0.001);
+  else camera.position.set(d * 0.75, d * 0.75, d * 0.95);
+  controls.target.set(0, 0.8, 0); controls.update();
+  $("views").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
+}
+$("views").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
+
+function showModel(url){
+  return new Promise((resolve, reject) => new GLTFLoader().load(url, gltf => {
+    if (model) scene.remove(model);
+    model = gltf.scene;
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      let key = o.name; let p = o;
+      while (p && !MAT[key]) { p = p.parent; key = p ? p.name : key; }
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+      g.computeVertexNormals();          // flat shading for crisp walls
+      o.geometry = g;
+      o.material = MAT[key] || MAT.walls;
+      o.castShadow = key !== "glass" && key !== "floor"; o.receiveShadow = true;
+      if (key !== "glass" && key !== "floor")
+        o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), EDGE));
+    });
+    scene.add(model);
+    const box = new THREE.Box3().setFromObject(model);
+    fitRadius = box.getSize(new THREE.Vector3()).length() / 2;
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -fitRadius * 1.2;
+    sun.shadow.camera.right = sun.shadow.camera.top = fitRadius * 1.2;
+    sun.shadow.camera.updateProjectionMatrix();
+    setView(view);
+    resolve();
+  }, undefined, reject));
+}
+
+(function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+// ---------- reconstruct ----------
+$("go").addEventListener("click", async () => {
+  if (!file) return;
+  showMsg(""); $("go").disabled = true;
+  $("placeholder").hidden = true; $("loading").hidden = false;
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("resolution", resolution);
+  fd.append("clean", $("clean").checked);
+  fd.append("wall_height", $("wallHeight").value);
+  fd.append("plan_width", $("planWidth").value);
+  try {
+    const r = await fetch("/api/reconstruct", { method: "POST", body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Reconstruction failed.");
+    $("maskImg").src = data.mask; $("maskImg").hidden = false; $("maskEmpty").hidden = true;
+    await showModel(data.glb_url);
+    $("views").style.display = "flex";
+    const c = data.counts;
+    $("summary").textContent =
+      `${data.filename} · ${c.rooms} rooms · ${c.doors} doors · ${c.windows} windows · ` +
+      `${data.size.width_m} × ${data.size.depth_m} m · ${(data.total_ms / 1000).toFixed(1)} s`;
+    for (const [id, url] of [["dlGlb", data.glb_url], ["dlObj", data.obj_url]]) {
+      $(id).href = url; $(id).setAttribute("aria-disabled", "false");
+    }
+  } catch (err) {
+    showMsg(err.message);
+    if (!model) $("placeholder").hidden = false;
+  } finally {
+    $("loading").hidden = true; $("go").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

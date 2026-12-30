@@ -3,10 +3,6 @@
 Jalankan dari folder `notebooks/`, berurutan. Taruh `cubicasa5k.zip` di folder ini dulu
 (lihat [`../data/README.md`](../data/README.md)).
 
-## 0. `00_model_comparison.ipynb` — Perbandingan tiga arsitektur (Google Colab)
-
-EDA, preprocessing versi awal (gambar render SVG 256×256), lalu training dan evaluasi tiga model:
-U-Net dari nol, U-Net + ResNet18, dan U-Net + MobileNetV3-Large. Hasil test mIoU: 0,976 / 0,973 / 0,905.
 
 ## 1. `01_preprocess.ipynb` — Preprocessing
 

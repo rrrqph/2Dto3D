@@ -1,0 +1,2 @@
+best_epoch,best_val_miou,test_loss,pixel_accuracy,precision,recall,f1,miou
+40,0.8709,0.2024,0.9709,0.9126,0.9403,0.926,0.8649

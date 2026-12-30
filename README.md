@@ -24,7 +24,6 @@ segments the plan into **background, floor, wall, door and window**, and the app
 ├── LICENSE
 ├── notebooks/
 │   ├── README.md
-│   ├── 00_model_comparison.ipynb
 │   ├── 01_preprocess.ipynb
 │   ├── floorplan_v2_pretrained.ipynb
 │   └── floorplan_data.py
